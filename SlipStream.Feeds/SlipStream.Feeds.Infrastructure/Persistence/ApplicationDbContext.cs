@@ -1,0 +1,18 @@
+﻿using Microsoft.EntityFrameworkCore;
+using SlipStream.Feeds.Domain.Entities;
+
+namespace SlipStream.Feeds.Infrastructure.Persistence;
+
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
+{
+    public DbSet<Driver> Drivers { get; set; }
+    public DbSet<Team> Teams { get; set; }
+    public DbSet<DriverStanding> DriverStandings { get; set; }
+    public DbSet<ConstructorStanding> ConstructorStandings { get; set; }
+    
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+    }
+}

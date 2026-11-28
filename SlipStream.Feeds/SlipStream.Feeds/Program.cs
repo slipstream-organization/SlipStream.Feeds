@@ -1,5 +1,7 @@
 using SlipStream.Common.Extensions;
+using SlipStream.Feeds.Core.ImportStandings;
 using SlipStream.Feeds.Core.Sessions.Queries;
+using SlipStream.Feeds.Infrastructure;
 using SlipStream.Feeds.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,8 +15,9 @@ builder.Services.AddHealthCheck(
     configuration.GetConnectionString("Postgres"),
     configuration.GetConnectionString("Redis"));
 
-builder.Services.AddMediator(typeof(Program).Assembly, typeof(GetSessionsQueryHandler).Assembly);
+builder.Services.AddMediator(typeof(Program).Assembly, typeof(ImportStandingsCommandHandler).Assembly);
 builder.Services.AddPlatformWeb();
+builder.Services.AddInfrastructure(configuration);
 
 builder.Services.Configure<FrontendOptions>(configuration.GetSection(FrontendOptions.Section));
 var frontendUrl = configuration.GetSection(FrontendOptions.Section).Get<FrontendOptions>()?.Url
