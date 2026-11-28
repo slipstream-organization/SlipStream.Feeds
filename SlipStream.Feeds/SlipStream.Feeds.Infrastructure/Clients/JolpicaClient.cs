@@ -105,12 +105,6 @@ public class JolpicaClient : IJolpicaClient
             var team = driverStanding
                 .GetProperty("Driver");
             
-            var teamId = driverStanding
-                .GetProperty("Constructors")
-                .EnumerateArray()
-                .Select(c => c.GetProperty("constructorId").GetString())
-                .LastOrDefault();
-
             driverStandings.Add(new DriverStanding()
             {
                 Id = Guid.NewGuid(),
@@ -119,8 +113,7 @@ public class JolpicaClient : IJolpicaClient
                 Round = round,
                 Points = points,
                 Wins = wins,
-                DriverId = team.GetProperty("driverId").GetString()!,
-                TeamId = teamId
+                DriverId = team.GetProperty("driverId").GetString()!
             });
         }
 

@@ -44,6 +44,11 @@ public class ImportStandingsCommandHandler : IRequestHandler<ImportStandingsComm
         {
             drivers.AddRange(await _jolpica.GetDrivers(request.Season, team.Id, cancellationToken));
         }
+        
+        drivers = drivers
+            .GroupBy(d => d.Id)
+            .Select(g => g.Last())
+            .ToList();
 
         var previousDriversStandings = await _standingRepository.GetDriveStandingAsync(request.Season, cancellationToken);
         var previousConstructorsStandings = await _standingRepository.GetConstructorStandingAsync(request.Season, cancellationToken);
@@ -51,17 +56,6 @@ public class ImportStandingsCommandHandler : IRequestHandler<ImportStandingsComm
         var currentDriverStanding = await _jolpica.GetDriverStandings(request.Season, round, cancellationToken);
         var currentConstructorStanding = await _jolpica.GetConstructorStandings(request.Season, round, cancellationToken);
         
-        var currentTeamByDriver = currentDriverStanding
-            .Where(s => s.TeamId is not null)
-            .ToDictionary(s => s.DriverId, s => s.TeamId!);
-
-        drivers = drivers
-            .GroupBy(d => d.Id)
-            .Select(g => currentTeamByDriver.TryGetValue(g.Key, out var teamId)
-                ? g.FirstOrDefault(d => d.TeamId == teamId) ?? g.Last()
-                : g.Last())
-            .ToList();
-
         previousDriversStandings.AddRange(currentDriverStanding);
         previousConstructorsStandings.AddRange(currentConstructorStanding);
 
