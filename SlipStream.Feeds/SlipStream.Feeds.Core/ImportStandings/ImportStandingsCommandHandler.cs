@@ -63,7 +63,7 @@ public class ImportStandingsCommandHandler : IRequestHandler<ImportStandingsComm
         
         await _teamRepository.SaveChanges(teams, cancellationToken);
         await _driverRepository.SaveAsync(drivers, cancellationToken);
-        await _standingRepository.ReplaceSeasonAsync(
+        await _standingRepository.AddRoundAsync(
             request.Season, 
             currentDriverStanding, 
             currentConstructorStanding,

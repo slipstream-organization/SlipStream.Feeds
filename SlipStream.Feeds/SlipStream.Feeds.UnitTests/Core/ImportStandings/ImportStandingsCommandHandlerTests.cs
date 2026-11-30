@@ -55,7 +55,7 @@ public class ImportStandingsCommandHandlerTests
 
         _driverRepository.Verify(x => x.SaveAsync(It.IsAny<List<Driver>>(), It.IsAny<CancellationToken>()), Times.Once);
         _teamRepository.Verify(x => x.SaveChanges(It.IsAny<List<Team>>(), It.IsAny<CancellationToken>()), Times.Once);
-        _standingRepository.Verify(x => x.ReplaceSeasonAsync(
+        _standingRepository.Verify(x => x.AddRoundAsync(
             2026,
             It.IsAny<List<DriverStanding>>(),
             It.IsAny<List<ConstructorStanding>>(),

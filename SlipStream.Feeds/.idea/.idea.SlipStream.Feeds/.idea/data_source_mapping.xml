@@ -3,5 +3,13 @@
   <component name="DataSourcePerFileMappings">
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_1.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_2.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_3.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_4.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_5.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_6.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_7.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_8.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/ae1e3869-6c3f-4828-bc99-04bff2dc7de3/console_9.sql" value="ae1e3869-6c3f-4828-bc99-04bff2dc7de3" />
   </component>
 </project>

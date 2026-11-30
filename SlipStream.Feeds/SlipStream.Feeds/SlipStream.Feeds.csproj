@@ -18,8 +18,13 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
             <PrivateAssets>all</PrivateAssets>
         </PackageReference>
+        <PackageReference Include="Scalar.AspNetCore" Version="2.20.0" />
         <PackageReference Include="SlipStream.Common.Mediator" Version="1.0.1" />
         <PackageReference Include="SlipStream.Common.Web" Version="1.0.4" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Common\" />
     </ItemGroup>
 
 </Project>

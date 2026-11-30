@@ -24,23 +24,24 @@ public class StandingRepository : IStandingRepository
         return await _context.ConstructorStandings.ToListAsync(cancellationToken);
     }
 
-    public async Task ReplaceSeasonAsync(
+    public async Task AddRoundAsync(
         int season, 
         List<DriverStanding> driverStandings, 
         List<ConstructorStanding> constructorStandings,
         CancellationToken cancellationToken
         )
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+        var standings = await _context.DriverStandings.ToListAsync();
+        var lastRound = standings.OrderBy(x => x.Round).LastOrDefault()?.Round;
 
-        await _context.DriverStandings.Where(ds => ds.Season == season).ExecuteDeleteAsync(cancellationToken);
-        await _context.ConstructorStandings.Where(cs => cs.Season == season).ExecuteDeleteAsync(cancellationToken);
+        var currentRound = driverStandings.LastOrDefault()?.Round;
 
-        await _context.DriverStandings.AddRangeAsync(driverStandings, cancellationToken);
-        await _context.ConstructorStandings.AddRangeAsync(constructorStandings, cancellationToken);
+        if (currentRound != lastRound)
+        {
+            await _context.DriverStandings.AddRangeAsync(driverStandings, cancellationToken);
+            await _context.ConstructorStandings.AddRangeAsync(constructorStandings, cancellationToken);
 
-        await _context.SaveChangesAsync();
-
-        await transaction.CommitAsync(cancellationToken);
+            await _context.SaveChangesAsync();
+        }
     }
 }

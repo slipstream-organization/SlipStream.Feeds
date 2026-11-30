@@ -1,6 +1,6 @@
+using Scalar.AspNetCore;
 using SlipStream.Common.Extensions;
 using SlipStream.Feeds.Core.ImportStandings;
-using SlipStream.Feeds.Core.Sessions.Queries;
 using SlipStream.Feeds.Infrastructure;
 using SlipStream.Feeds.Options;
 
@@ -30,6 +30,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .AllowCredentials()));
 
 var app = builder.Build();
+
+app.MapOpenApi();
+app.MapScalarApiReference();
 
 app.UsePlatformWeb();
 app.UseHttpsRedirection();

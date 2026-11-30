@@ -9,7 +9,7 @@ public class ConstructorStandingConfiguration : IEntityTypeConfiguration<Constru
     public void Configure(EntityTypeBuilder<ConstructorStanding> builder)
     {
         builder.ToTable("constructor_standings");
-        builder.HasKey(cs => cs.Id);
+        builder.HasKey(cs => cs.Id); 
         builder.HasOne<Team>().WithMany().HasForeignKey(c => c.TeamId);
     }
 }
