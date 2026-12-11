@@ -1,8 +1,11 @@
-﻿using System.Net.Http.Json;
+﻿using System.Globalization;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using SlipStream.Feeds.Core.Contracts;
 using SlipStream.Feeds.Core.DTOs;
+using SlipStream.Feeds.Core.DTOs.Race;
+using SlipStream.Feeds.Domain.Common;
 using SlipStream.Feeds.Domain.Entities;
 using SlipStream.Feeds.Infrastructure.Options;
 
@@ -11,6 +14,15 @@ namespace SlipStream.Feeds.Infrastructure.Clients;
 public class JolpicaClient : IJolpicaClient
 {
     private readonly HttpClient _client;
+    public static readonly Dictionary<string, SessionKind> _sessions = new()
+    {
+        ["FirstPractice"] = SessionKind.FP1,
+        ["SecondPractice"] = SessionKind.FP2,
+        ["ThirdPractice"] = SessionKind.FP3,
+        ["SprintQualifying"] = SessionKind.SQ,
+        ["Sprint"] = SessionKind.SPRINT,
+        ["Qualifying"] = SessionKind.QUALI
+    };
 
     public JolpicaClient(IOptions<JolpicaOptions> options, HttpClient client)
     {
@@ -206,7 +218,63 @@ public class JolpicaClient : IJolpicaClient
 
         return results;
     }
-    
+
+    public async Task<List<RaceDto>> GetRacesOfSeason(int season, CancellationToken cancellationToken)
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>($"{season}.json", cancellationToken);
+
+        var racesRaw = json
+            .GetProperty("MRData")
+            .GetProperty("RaceTable")
+            .GetProperty("Races");
+
+        var races = new List<RaceDto>();
+
+        foreach (var race in racesRaw.EnumerateArray())
+        {
+            var circuit = race.GetProperty("Circuit");
+            var location = circuit.GetProperty("Location");
+
+            var sessions = new List<SessionDto>();
+
+            foreach (var key in _sessions)
+            {
+                if (!race.TryGetProperty(key.Key, out var session))
+                {
+                    continue;
+                }
+                
+                sessions.Add(new SessionDto
+                {
+                    Kind = key.Value,
+                    StartAtUtc = ParseUtc(session)
+                });
+            }
+
+            sessions.Add(new SessionDto
+            {
+                Kind = SessionKind.RACE,
+                StartAtUtc = ParseUtc(race)
+            });
+
+            races.Add(new RaceDto
+            {
+                Round = int.Parse(race.GetProperty("round").GetString()!),
+                RaceName = race.GetProperty("raceName").GetString()!,
+                Circuit = new Circuit
+                {
+                    CircuitId = circuit.GetProperty("circuitId").GetString()!,
+                    CircuitName = circuit.GetProperty("circuitName").GetString()!,
+                    Country = location.GetProperty("country").GetString()!,
+                    City = location.GetProperty("locality").GetString()!,
+                },
+                Sessions = sessions
+            });
+        }
+
+        return races;
+    }
+
     public async Task<int> GetLastRound(int season, CancellationToken cancellationToken)
     {
         var json = await _client.GetFromJsonAsync<JsonElement>($"{season}/driverStandings.json", cancellationToken);
@@ -220,5 +288,16 @@ public class JolpicaClient : IJolpicaClient
             return 0;
 
         return int.Parse(lists[0].GetProperty("round").GetString()!);
+    }
+    
+    private static DateTime ParseUtc(JsonElement element)
+    {
+        var date = element.GetProperty("date").GetString()!;
+
+        var time = element.TryGetProperty("time", out var timeRaw)
+            ? timeRaw.GetString()!
+            : "00:00:00Z";
+
+        return DateTimeOffset.Parse($"{date}T{time}", CultureInfo.InvariantCulture).UtcDateTime;
     }
 }

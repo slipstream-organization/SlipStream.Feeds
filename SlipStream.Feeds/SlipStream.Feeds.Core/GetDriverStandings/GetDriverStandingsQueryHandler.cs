@@ -16,12 +16,14 @@ public class GetDriverStandingsQueryHandler : IRequestHandler<GetDriverStandings
     private readonly IDriverRepository _driverRepository;
     private readonly IStandingRepository _standingRepository;
     private readonly ITeamRepository _teamRepository;
+    private readonly IRaceRepository _raceRepository;
 
-    public GetDriverStandingsQueryHandler(IDriverRepository driverRepository, IStandingRepository standingRepository, ITeamRepository teamRepository)
+    public GetDriverStandingsQueryHandler(IDriverRepository driverRepository, IStandingRepository standingRepository, ITeamRepository teamRepository, IRaceRepository raceRepository)
     {
         _driverRepository = driverRepository;
         _standingRepository = standingRepository;
         _teamRepository = teamRepository;
+        _raceRepository = raceRepository;
     }
     public async Task<DriverTableResponse> Handle(GetDriverStandingsQuery request, CancellationToken cancellationToken)
     {
@@ -46,7 +48,7 @@ public class GetDriverStandingsQueryHandler : IRequestHandler<GetDriverStandings
             table.Add(new DriverTableDto()
             {
                 Color = "red",
-                HeadshotUrl = "photo",
+                HeadshotUrl = driver.Headshot,
                 Id = driver.Code,
                 Name = $"{driver.Name} {driver.Surname}",
                 Podiums = standing.Podiums,
@@ -63,11 +65,11 @@ public class GetDriverStandingsQueryHandler : IRequestHandler<GetDriverStandings
             Season = request.Season,
             AsOfRound = asOfRound,
             Table = table,
-            History = BuildHistory(standings, drivers)
+            History = await BuildHistory(standings, drivers, request.Season, cancellationToken)
         };
     }
 
-    private HistoryDto BuildHistory(List<DriverStanding> standings, List<Driver> drivers)
+    private async Task<HistoryDto> BuildHistory(List<DriverStanding> standings, List<Driver> drivers, int season, CancellationToken cancellationToken)
     {
         var roundNumbers = standings
             .Select(s => s.Round)
@@ -76,10 +78,11 @@ public class GetDriverStandingsQueryHandler : IRequestHandler<GetDriverStandings
             .ToList();
 
         var rounds = new List<RoundDto>();
-
+        
         foreach (var round in roundNumbers)
         {
-            rounds.Add(new RoundDto() { Round = round, Label = $"R{round}" });
+            var race = await _raceRepository.GetRaceByRound(season, round, cancellationToken);
+            rounds.Add(new RoundDto() { Round = round, Label = $"{race.Label}"});
         }
 
         var series = new Dictionary<string, GraphDto>();

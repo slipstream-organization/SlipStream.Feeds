@@ -15,6 +15,7 @@ public class ImportStandingsCommand : IRequest
 public class ImportStandingsCommandHandler : IRequestHandler<ImportStandingsCommand>
 {
     private readonly IJolpicaClient _jolpica;
+    private readonly IOpenF1Client _openF1Client;
     private readonly ILogger<ImportStandingsCommandHandler> _logger;
     private readonly IStandingRepository _standingRepository;
     private readonly IDriverRepository _driverRepository;
@@ -22,12 +23,14 @@ public class ImportStandingsCommandHandler : IRequestHandler<ImportStandingsComm
 
     public ImportStandingsCommandHandler(
         IJolpicaClient jolpica, 
+        IOpenF1Client openF1Client,
         ILogger<ImportStandingsCommandHandler> logger,
         IStandingRepository standingRepository,
         IDriverRepository driverRepository,
         ITeamRepository teamRepository)
     {
         _jolpica = jolpica;
+        _openF1Client = openF1Client;
         _logger = logger;
         _standingRepository = standingRepository;
         _driverRepository = driverRepository;
@@ -36,13 +39,22 @@ public class ImportStandingsCommandHandler : IRequestHandler<ImportStandingsComm
     public async Task Handle(ImportStandingsCommand request, CancellationToken cancellationToken)
     {
         var round = await _jolpica.GetLastRound(request.Season, cancellationToken);
+        var sessions = await _openF1Client.GetSessions(request.Season, cancellationToken);
+        int lastSessionKey = sessions.Select(s => s.SessionKey).LastOrDefault();
+        var rawDrivers = await _openF1Client.GetDrivers(lastSessionKey, cancellationToken);
         
         var teams = await _jolpica.GetTeams(request.Season, cancellationToken);
         var drivers = new List<Driver>();
 
         foreach (var team in teams)
         {
-            drivers.AddRange(await _jolpica.GetDrivers(request.Season, team.Id, cancellationToken));
+            var teamDrivers = await _jolpica.GetDrivers(request.Season, team.Id, cancellationToken);
+            foreach (var driver in teamDrivers)
+            {
+                var tempDriver = rawDrivers.FirstOrDefault(d => d.DriverNumber == driver.Number);
+                driver.Headshot = tempDriver?.HeadshotUrl;
+            }
+            drivers.AddRange(teamDrivers);
         }
         
         drivers = drivers

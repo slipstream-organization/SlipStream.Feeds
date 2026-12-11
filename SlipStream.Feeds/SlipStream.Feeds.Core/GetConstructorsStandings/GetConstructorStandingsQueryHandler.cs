@@ -16,15 +16,18 @@ public class GetConstructorStandingsQueryHandler : IRequestHandler<GetConstructo
 {
     private readonly ITeamRepository _teamRepository;
     private readonly IStandingRepository _standingRepository;
+    private readonly IRaceRepository _raceRepository;
 
-    public GetConstructorStandingsQueryHandler(ITeamRepository teamRepository, IStandingRepository standingRepository)
+    public GetConstructorStandingsQueryHandler(ITeamRepository teamRepository, IStandingRepository standingRepository, IRaceRepository raceRepository)
     {
         _teamRepository = teamRepository;
         _standingRepository = standingRepository;
+        _raceRepository = raceRepository;
     }
     public async Task<TeamTableResponse> Handle(GetConstructorStandingsQuery request, CancellationToken cancellationToken)
     {
         var teams = await _teamRepository.GetTeamsAsync(cancellationToken);
+        var races = await _raceRepository.GetRaces(cancellationToken);
         var teamStandings = await _standingRepository.GetConstructorStandingAsync(request.Season, cancellationToken);
 
         var lastRound = teamStandings.Max(s => s.Round);
@@ -49,12 +52,12 @@ public class GetConstructorStandingsQueryHandler : IRequestHandler<GetConstructo
         {
             Season = request.Season,
             AsOfRound = lastRound,
-            Table = table,
-            History = BuildHistory(teamStandings, teams)
+            Table = table.DistinctBy(t => t.Id).ToList(),
+            History = BuildHistory(teamStandings, teams, races)
         };
     }
 
-    private HistoryDto BuildHistory(List<ConstructorStanding> constructorStandings, List<Team> teams)
+    private HistoryDto BuildHistory(List<ConstructorStanding> constructorStandings, List<Team> teams, List<Race> races)
     {
         var roundsNumber = constructorStandings
             .Select(s => s.Round)
@@ -68,7 +71,7 @@ public class GetConstructorStandingsQueryHandler : IRequestHandler<GetConstructo
         {
             rounds.Add(new RoundDto()
             {
-                Label = $"R{round}",
+                Label = $"{races[round-1].Label}",
                 Round = round
             });
         }

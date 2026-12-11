@@ -11,5 +11,5 @@ public class DriverTableDto
     public string TeamId { get; set; }
     public string? TeamName { get; set; }
     public string Color { get; set; }
-    public string HeadshotUrl { get; set; }
+    public string? HeadshotUrl { get; set; }
 }

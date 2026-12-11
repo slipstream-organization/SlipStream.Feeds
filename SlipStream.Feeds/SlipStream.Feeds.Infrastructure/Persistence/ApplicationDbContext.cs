@@ -9,6 +9,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Team> Teams { get; set; }
     public DbSet<DriverStanding> DriverStandings { get; set; }
     public DbSet<ConstructorStanding> ConstructorStandings { get; set; }
+    public DbSet<Race> Races { get; set; }
+    public DbSet<RaceSession> Sessions { get; set; }
     
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

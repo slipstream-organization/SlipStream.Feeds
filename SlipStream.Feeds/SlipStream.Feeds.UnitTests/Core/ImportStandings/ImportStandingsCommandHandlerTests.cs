@@ -2,6 +2,7 @@
 using Moq;
 using SlipStream.Feeds.Core.Contracts;
 using SlipStream.Feeds.Core.DTOs;
+using SlipStream.Feeds.Core.DTOs.Race;
 using SlipStream.Feeds.Core.ImportStandings;
 using SlipStream.Feeds.Domain.Entities;
 using Xunit;
@@ -11,6 +12,7 @@ namespace SlipStream.Feeds.Core.Tests.ImportStandings;
 public class ImportStandingsCommandHandlerTests
 {
     private readonly Mock<IJolpicaClient> _jolpica = new();
+    private readonly Mock<IOpenF1Client> _openF1 = new();
     private readonly Mock<IStandingRepository> _standingRepository = new();
     private readonly Mock<IDriverRepository> _driverRepository = new();
     private readonly Mock<ITeamRepository> _teamRepository = new();
@@ -35,6 +37,11 @@ public class ImportStandingsCommandHandlerTests
         _jolpica.Setup(x => x.GetDriverOnPosition(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DriversOnPositionResponse>());
 
+        _openF1.Setup(x => x.GetSessions(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<OpenF1SessionDto>());
+        _openF1.Setup(x => x.GetDrivers(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<DriverOpenF1Dto>());
+
         _standingRepository.Setup(x => x.GetDriveStandingAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<DriverStanding>());
         _standingRepository.Setup(x => x.GetConstructorStandingAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
@@ -42,6 +49,7 @@ public class ImportStandingsCommandHandlerTests
 
         _handler = new ImportStandingsCommandHandler(
             _jolpica.Object,
+            _openF1.Object,
             NullLogger<ImportStandingsCommandHandler>.Instance,
             _standingRepository.Object,
             _driverRepository.Object,

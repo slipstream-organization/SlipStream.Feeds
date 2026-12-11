@@ -37,6 +37,7 @@ public static class DependencyInjection
     public static IServiceCollection AddOptions(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<JolpicaOptions>(configuration.GetSection("Jolpica"));
+        services.Configure<OpenF1Options>(configuration.GetSection("OpenF1"));
         return services;
     }
     
@@ -52,6 +53,16 @@ public static class DependencyInjection
             options.Retry.Delay = TimeSpan.FromSeconds(2);
         });
         
+        services.AddHttpClient<IOpenF1Client, OpenF1Client>(client =>
+            {
+                client.BaseAddress = new Uri(configuration["OpenF1:BaseUrl"]);
+            })
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 8;
+                options.Retry.Delay = TimeSpan.FromSeconds(2);
+            });
+        
         return services;
     }
     
@@ -60,6 +71,8 @@ public static class DependencyInjection
         services.AddScoped<IStandingRepository, StandingRepository>();
         services.AddScoped<IDriverRepository, DriverRepository>();
         services.AddScoped<ITeamRepository, TeamRepository>();
+        services.AddScoped<IRaceRepository, RaceRepository>();
+        services.AddScoped<IRaceSessionsRepository, RaceSessionsRepository>();
 
         return services;
     }

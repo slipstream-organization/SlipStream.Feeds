@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using SlipStream.Feeds.Core.ImportCalendar;
 using SlipStream.Feeds.Core.ImportStandings;
 
 namespace SlipStream.Feeds.EventConsumer;
@@ -17,15 +18,21 @@ public class ImportStandingsWorker : BackgroundService
     
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var scope = _factory.CreateScope();
-        var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
         _logger.LogInformation("Start import standings");
         while (!stoppingToken.IsCancellationRequested)
         {
+            using var scope = _factory.CreateScope();
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
             var year = DateTime.UtcNow.Year;
+
+            await mediator.Send(new ImportCalendarCommand
+            {
+                Season = year
+            }, stoppingToken);
+
             await mediator.Send(new ImportStandingsCommand()
             {
-                Season = DateTime.UtcNow.Year
+                Season = year
             }, stoppingToken);
             _logger.LogInformation("Successful import");
 
