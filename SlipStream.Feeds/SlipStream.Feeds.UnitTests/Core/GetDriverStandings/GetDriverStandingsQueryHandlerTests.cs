@@ -13,6 +13,7 @@ public class GetDriverStandingsQueryHandlerTests
     private readonly Mock<IDriverRepository> _driverRepository = new();
     private readonly Mock<IStandingRepository> _standingRepository = new();
     private readonly Mock<ITeamRepository> _teamRepository = new();
+    private readonly Mock<IRaceRepository> _raceRepository = new();
     private readonly GetDriverStandingsQueryHandler _handler;
 
     private List<Driver> _drivers = new()
@@ -48,7 +49,8 @@ public class GetDriverStandingsQueryHandlerTests
         _handler = new GetDriverStandingsQueryHandler(
             _driverRepository.Object,
             _standingRepository.Object,
-            _teamRepository.Object);
+            _teamRepository.Object,
+            _raceRepository.Object);
     }
 
     private Task<DTOs.DriverTableResponse> Run() =>

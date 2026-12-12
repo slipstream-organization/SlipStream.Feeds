@@ -12,6 +12,7 @@ public class GetConstructorStandingsQueryHandlerTests
 
     private readonly Mock<ITeamRepository> _teamRepository = new();
     private readonly Mock<IStandingRepository> _standingRepository = new();
+    private readonly Mock<IRaceRepository> _raceRepository = new();
     private readonly GetConstructorStandingsQueryHandler _handler;
 
     private List<Team> _teams = new()
@@ -37,7 +38,7 @@ public class GetConstructorStandingsQueryHandlerTests
         _standingRepository.Setup(x => x.GetConstructorStandingAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _standings);
 
-        _handler = new GetConstructorStandingsQueryHandler(_teamRepository.Object, _standingRepository.Object);
+        _handler = new GetConstructorStandingsQueryHandler(_teamRepository.Object, _standingRepository.Object, _raceRepository.Object);
     }
 
     private Task<TeamTableResponse> Run() =>
