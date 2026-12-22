@@ -129,6 +129,50 @@ namespace SlipStream.Feeds.Infrastructure.Migrations
                     b.ToTable("driver_standings", (string)null);
                 });
 
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.QualifyingResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Q1")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Q2")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Q3")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TeamId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("RaceId", "Kind", "DriverId")
+                        .IsUnique();
+
+                    b.ToTable("qualifying_results", (string)null);
+                });
+
             modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.Race", b =>
                 {
                     b.Property<Guid>("Id")
@@ -190,6 +234,60 @@ namespace SlipStream.Feeds.Infrastructure.Migrations
                     b.ToTable("races", (string)null);
                 });
 
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.RaceResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DriverId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("FastestLap")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Grid")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Laps")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Points")
+                        .HasColumnType("numeric");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TeamId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Time")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DriverId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("RaceId", "Kind", "DriverId")
+                        .IsUnique();
+
+                    b.ToTable("race_results", (string)null);
+                });
+
             modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.RaceSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -219,6 +317,27 @@ namespace SlipStream.Feeds.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("races_sessions", (string)null);
+                });
+
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.Season", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("RacePoints")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.Property<int>("Rounds")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("SprintPoints")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("seasons", (string)null);
                 });
 
             modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.Team", b =>
@@ -264,6 +383,48 @@ namespace SlipStream.Feeds.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("DriverId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.QualifyingResult", b =>
+                {
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Driver", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Race", null)
+                        .WithMany()
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.RaceResult", b =>
+                {
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Driver", null)
+                        .WithMany()
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Race", null)
+                        .WithMany()
+                        .HasForeignKey("RaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

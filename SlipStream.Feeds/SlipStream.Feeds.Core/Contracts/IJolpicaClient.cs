@@ -13,4 +13,7 @@ public interface IJolpicaClient
     Task<List<DriversOnPositionResponse>> GetDriverOnPosition(int season, int position, CancellationToken cancellationToken);
     Task<List<RaceDto>> GetRacesOfSeason(int season, CancellationToken cancellationToken);
     Task<int> GetLastRound(int season, CancellationToken cancellationToken);
+    Task<List<RaceResult>> GetRaceResults(int season, int round, CancellationToken cancellationToken);
+    Task<List<RaceResult>> GetSprintResults(int season, int round, CancellationToken cancellationToken);
+    Task<List<QualifyingResult>> GetQualifyingResults(int season, int round, CancellationToken cancellationToken);
 }

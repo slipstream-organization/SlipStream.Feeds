@@ -1,5 +1,8 @@
 ﻿using MediatR;
+using SlipStream.Feeds.Core.Common;
+using SlipStream.Feeds.Core.Contracts;
 using SlipStream.Feeds.Core.ImportCalendar;
+using SlipStream.Feeds.Core.ImportRaceResults;
 using SlipStream.Feeds.Core.ImportStandings;
 
 namespace SlipStream.Feeds.EventConsumer;
@@ -9,13 +12,14 @@ public class ImportStandingsWorker : BackgroundService
     private readonly ILogger<ImportStandingsWorker> _logger;
     private readonly IServiceScopeFactory _factory;
     private readonly TimeSpan _interval = TimeSpan.FromDays(7);
+    private readonly TimeSpan _requestDelay = TimeSpan.FromSeconds(2);
 
     public ImportStandingsWorker(ILogger<ImportStandingsWorker> logger, IServiceScopeFactory factory)
     {
         _logger = logger;
         _factory = factory;
     }
-    
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("Start import standings");
@@ -23,17 +27,64 @@ public class ImportStandingsWorker : BackgroundService
         {
             using var scope = _factory.CreateScope();
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var raceRepository = scope.ServiceProvider.GetRequiredService<IRaceRepository>();
+            var raceResultRepository = scope.ServiceProvider.GetRequiredService<IRaceResultRepository>();
             var year = DateTime.UtcNow.Year;
 
-            await mediator.Send(new ImportCalendarCommand
+            try
             {
-                Season = year
-            }, stoppingToken);
+                await mediator.Send(new ImportCalendarCommand
+                {
+                    Season = year
+                }, stoppingToken);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to import calendar {Season}", year);
+            }
 
-            await mediator.Send(new ImportStandingsCommand()
+            try
             {
-                Season = year
-            }, stoppingToken);
+                await mediator.Send(new ImportStandingsCommand()
+                {
+                    Season = year
+                }, stoppingToken);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to import standings {Season}", year);
+            }
+
+            var nowUtc = DateTime.UtcNow;
+            var races = await raceRepository.GetSeasonEvents(year, stoppingToken);
+            var imported = await raceResultRepository.GetRaceIdsWithResults(year, stoppingToken);
+            var completed = races
+                .Where(r => !r.IsTesting && EventStatusCalculator.GetRaceStatus(r, nowUtc) == EventStatusCalculator.Completed)
+                .OrderBy(r => r.Round)
+                .ToList();
+
+            foreach (var race in completed)
+            {
+                if (imported.Contains(race.Id) && race != completed.Last())
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await mediator.Send(new ImportRaceResultsCommand()
+                    {
+                        Season = year,
+                        Round = race.Round
+                    }, stoppingToken);
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogError(exception, "Failed to import results {Season}/{Round}", year, race.Round);
+                }
+
+                await Task.Delay(_requestDelay, stoppingToken);
+            }
             _logger.LogInformation("Successful import");
 
             await Task.Delay(_interval);

@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using SlipStream.Feeds.Core.Common;
 using SlipStream.Feeds.Core.Contracts;
 using SlipStream.Feeds.Core.DTOs;
 using SlipStream.Feeds.Core.DTOs.Race;
@@ -289,7 +290,138 @@ public class JolpicaClient : IJolpicaClient
 
         return int.Parse(lists[0].GetProperty("round").GetString()!);
     }
-    
+
+    public async Task<List<RaceResult>> GetRaceResults(int season, int round, CancellationToken cancellationToken)
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>($"{season}/{round}/results.json?limit=100", cancellationToken);
+        return ParseRaceResults(json, "Results");
+    }
+
+    public async Task<List<RaceResult>> GetSprintResults(int season, int round, CancellationToken cancellationToken)
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>($"{season}/{round}/sprint.json?limit=100", cancellationToken);
+        return ParseRaceResults(json, "SprintResults");
+    }
+
+    public async Task<List<QualifyingResult>> GetQualifyingResults(int season, int round, CancellationToken cancellationToken)
+    {
+        var json = await _client.GetFromJsonAsync<JsonElement>($"{season}/{round}/qualifying.json?limit=100", cancellationToken);
+
+        var racesRaw = json
+            .GetProperty("MRData")
+            .GetProperty("RaceTable")
+            .GetProperty("Races");
+
+        var results = new List<QualifyingResult>();
+
+        if (racesRaw.GetArrayLength() is 0)
+        {
+            return results;
+        }
+
+        foreach (var result in racesRaw[0].GetProperty("QualifyingResults").EnumerateArray())
+        {
+            results.Add(new QualifyingResult
+            {
+                Position = int.Parse(result.GetProperty("position").GetString()!),
+                DriverId = result.GetProperty("Driver").GetProperty("driverId").GetString()!,
+                TeamId = result.GetProperty("Constructor").GetProperty("constructorId").GetString()!,
+                Q1 = ReadLapTime(result, "Q1"),
+                Q2 = ReadLapTime(result, "Q2"),
+                Q3 = ReadLapTime(result, "Q3")
+            });
+        }
+
+        return results;
+    }
+
+    private static List<RaceResult> ParseRaceResults(JsonElement json, string resultsProperty)
+    {
+        var racesRaw = json
+            .GetProperty("MRData")
+            .GetProperty("RaceTable")
+            .GetProperty("Races");
+
+        var results = new List<RaceResult>();
+
+        if (racesRaw.GetArrayLength() is 0)
+        {
+            return results;
+        }
+
+        var resultsRaw = racesRaw[0].GetProperty(resultsProperty);
+
+        var winnerLaps = 0;
+        foreach (var result in resultsRaw.EnumerateArray())
+        {
+            winnerLaps = Math.Max(winnerLaps, int.Parse(result.GetProperty("laps").GetString()!));
+        }
+
+        foreach (var result in resultsRaw.EnumerateArray())
+        {
+            var positionText = result.GetProperty("positionText").GetString()!;
+            var status = ResultStatusParser.Parse(positionText);
+            var laps = int.Parse(result.GetProperty("laps").GetString()!);
+
+            var fastestLap = result.TryGetProperty("FastestLap", out var fastestLapRaw)
+                             && fastestLapRaw.TryGetProperty("rank", out var rank)
+                             && rank.GetString() == "1";
+
+            results.Add(new RaceResult
+            {
+                DriverId = result.GetProperty("Driver").GetProperty("driverId").GetString()!,
+                TeamId = result.GetProperty("Constructor").GetProperty("constructorId").GetString()!,
+                Position = int.TryParse(positionText, out var position) ? position : null,
+                Grid = int.Parse(result.GetProperty("grid").GetString()!),
+                Laps = laps,
+                Time = ResultTime(result, status, winnerLaps - laps),
+                Status = status,
+                Points = decimal.Parse(result.GetProperty("points").GetString()!, CultureInfo.InvariantCulture),
+                FastestLap = fastestLap
+            });
+        }
+
+        return results;
+    }
+
+    private static string ResultTime(JsonElement result, Status status, int lapsBehind)
+    {
+        switch (status)
+        {
+            case Status.Dnf:
+                return "DNF";
+            case Status.Dsq:
+                return "DSQ";
+            case Status.Dns:
+                return "DNS";
+        }
+
+        if (result.TryGetProperty("Time", out var timeRaw)
+            && timeRaw.TryGetProperty("time", out var time)
+            && !string.IsNullOrWhiteSpace(time.GetString()))
+        {
+            return time.GetString()!;
+        }
+
+        if (lapsBehind <= 0)
+        {
+            return result.GetProperty("status").GetString()!;
+        }
+
+        return lapsBehind == 1 ? "+1 Lap" : $"+{lapsBehind} Laps";
+    }
+
+    private static string? ReadLapTime(JsonElement result, string property)
+    {
+        if (!result.TryGetProperty(property, out var value))
+        {
+            return null;
+        }
+
+        var lapTime = value.GetString();
+        return string.IsNullOrWhiteSpace(lapTime) ? null : lapTime;
+    }
+
     private static DateTime ParseUtc(JsonElement element)
     {
         var date = element.GetProperty("date").GetString()!;

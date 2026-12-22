@@ -73,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<ITeamRepository, TeamRepository>();
         services.AddScoped<IRaceRepository, RaceRepository>();
         services.AddScoped<IRaceSessionsRepository, RaceSessionsRepository>();
+        services.AddScoped<IRaceResultRepository, RaceResultRepository>();
+        services.AddScoped<ISeasonRepository, SeasonRepository>();
 
         return services;
     }

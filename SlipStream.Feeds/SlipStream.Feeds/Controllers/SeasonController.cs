@@ -1,8 +1,10 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using SlipStream.Feeds.Core.DTOs;
+using SlipStream.Feeds.Core.GetCurrentSeason;
 using SlipStream.Feeds.Core.GetLastEvent;
 using SlipStream.Feeds.Core.GetNextEvent;
+using SlipStream.Feeds.Core.GetRaceResults;
 using SlipStream.Feeds.Core.GetSeasonEvent;
 using SlipStream.Feeds.Core.GetSeasonEvents;
 
@@ -34,6 +36,24 @@ public class SeasonController : ControllerBase
     {
         var response = await _mediator.Send(new GetSeasonEventQuery { Year = year, Round = round }, cancellationToken);
         return response is null ? NotFound() : Ok(response);
+    }
+
+    [HttpGet("seasons/{year}/events/{round}/results")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RaceResultsResponse>> GetEventResults(int year, int round, CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(new GetRaceResultsQuery { Year = year, Round = round }, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpGet("seasons/current")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CurrentSeasonResponse>> GetCurrentSeason(CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(new GetCurrentSeasonQuery(), cancellationToken);
+        return Ok(response);
     }
 
     [HttpGet("events/next")]
