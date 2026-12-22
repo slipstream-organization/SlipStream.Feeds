@@ -5,6 +5,7 @@ using SlipStream.Feeds.Infrastructure;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddMediator(typeof(Program).Assembly, typeof(ImportStandingsCommandHandler).Assembly);
+builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services
     .AddInfrastructure(builder.Configuration);

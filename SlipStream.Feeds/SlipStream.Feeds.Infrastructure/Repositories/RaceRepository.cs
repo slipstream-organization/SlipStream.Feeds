@@ -17,18 +17,58 @@ public class RaceRepository : IRaceRepository
     
     public async Task<List<Race>> GetRaces(CancellationToken cancellationToken)
     {
-        return await _context.Races.ToListAsync();
+        return await _context.Races.ToListAsync(cancellationToken);
     }
 
     public async Task<Race> GetRaceById(Guid id, CancellationToken cancellationToken)
     {
-        return await _context.Races.FirstOrDefaultAsync(r => r.Id == id);
+        return await _context.Races.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
     }
 
     public async Task<Race> GetRaceByRound(int season, int round, CancellationToken cancellationToken)
     {
-        var race = await _context.Races.FirstOrDefaultAsync(r => r.Round == round && r.Season == season);
-        return race;
+        return await _context.Races
+            .FirstOrDefaultAsync(r => r.Round == round && r.Season == season, cancellationToken);
+    }
+
+    public async Task<List<Race>> GetSeasonEvents(int season, CancellationToken cancellationToken)
+    {
+        return await WithSessions()
+            .Where(r => r.Season == season)
+            .OrderBy(r => r.StartDate)
+            .ThenBy(r => r.Round)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Race?> GetSeasonEvent(int season, int round, CancellationToken cancellationToken)
+    {
+        return await WithSessions()
+            .FirstOrDefaultAsync(r => r.Season == season && r.Round == round, cancellationToken);
+    }
+
+    public async Task<List<Race>> GetEventsEndingFrom(DateOnly fromDate, int take, CancellationToken cancellationToken)
+    {
+        return await WithSessions()
+            .Where(r => !r.IsTesting && r.EndDate >= fromDate)
+            .OrderBy(r => r.StartDate)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Race>> GetEventsStartingUntil(DateOnly toDate, int take, CancellationToken cancellationToken)
+    {
+        return await WithSessions()
+            .Where(r => !r.IsTesting && r.StartDate <= toDate)
+            .OrderByDescending(r => r.StartDate)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    private IQueryable<Race> WithSessions()
+    {
+        return _context.Races
+            .AsNoTracking()
+            .Include(r => r.Sessions.OrderBy(s => s.StartAtUtc));
     }
 
     public async Task UpsertRaces(List<Race> races, CancellationToken cancellationToken)
@@ -63,7 +103,6 @@ public class RaceRepository : IRaceRepository
 
             foreach (var session in race.Sessions)
             {
-                // Testing has several sessions of the same kind, so match by SessionKey first.
                 var existingSession = session.SessionKey is not null
                     ? existing.Sessions.FirstOrDefault(s => s.SessionKey == session.SessionKey)
                     : null;
@@ -81,7 +120,6 @@ public class RaceRepository : IRaceRepository
 
                 existingSession.StartAtUtc = session.StartAtUtc;
 
-                // Without OpenF1 data the end time is only an estimate: keep the known one.
                 if (session.SessionKey is not null || existingSession.SessionKey is null)
                 {
                     existingSession.EndAtUtc = session.EndAtUtc;
