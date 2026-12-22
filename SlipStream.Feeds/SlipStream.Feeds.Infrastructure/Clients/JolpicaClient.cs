@@ -15,6 +15,7 @@ namespace SlipStream.Feeds.Infrastructure.Clients;
 public class JolpicaClient : IJolpicaClient
 {
     private readonly HttpClient _client;
+    private readonly TimeSpan _delay;
     public static readonly Dictionary<string, SessionKind> _sessions = new()
     {
         ["FirstPractice"] = SessionKind.FP1,
@@ -29,6 +30,7 @@ public class JolpicaClient : IJolpicaClient
     {
         _client = client;
         _client.BaseAddress = new Uri(options.Value.BaseUrl);
+        _delay = TimeSpan.FromMilliseconds(options.Value.DelayBetweenRequestsMs);
     }
     
     public async Task<List<Team>> GetTeams(int season, CancellationToken cancellationToken)
@@ -333,6 +335,82 @@ public class JolpicaClient : IJolpicaClient
         }
 
         return results;
+    }
+
+    public async Task<LapsPageDto> GetLaps(int season, int round, int offset, CancellationToken cancellationToken)
+    {
+        if (offset > 0)
+        {
+            await Task.Delay(_delay, cancellationToken);
+        }
+
+        var json = await _client.GetFromJsonAsync<JsonElement>(
+            $"{season}/{round}/laps.json?limit=100&offset={offset}", cancellationToken);
+
+        var data = json.GetProperty("MRData");
+        var page = new LapsPageDto
+        {
+            Total = int.Parse(data.GetProperty("total").GetString()!, CultureInfo.InvariantCulture)
+        };
+
+        var racesRaw = data
+            .GetProperty("RaceTable")
+            .GetProperty("Races");
+
+        if (racesRaw.GetArrayLength() is 0)
+        {
+            return page;
+        }
+
+        foreach (var lap in racesRaw[0].GetProperty("Laps").EnumerateArray())
+        {
+            var number = int.Parse(lap.GetProperty("number").GetString()!, CultureInfo.InvariantCulture);
+
+            foreach (var timing in lap.GetProperty("Timings").EnumerateArray())
+            {
+                page.Timings.Add(new LapTimingDto
+                {
+                    Lap = number,
+                    DriverId = timing.GetProperty("driverId").GetString()!,
+                    Position = ReadInt(timing, "position"),
+                    Time = ReadSeconds(timing, "time")
+                });
+            }
+        }
+
+        return page;
+    }
+
+    private static int? ReadInt(JsonElement element, string property)
+    {
+        if (!element.TryGetProperty(property, out var value))
+        {
+            return null;
+        }
+
+        return int.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)
+            ? number
+            : null;
+    }
+
+    private static double? ReadSeconds(JsonElement element, string property)
+    {
+        if (!element.TryGetProperty(property, out var value) || string.IsNullOrWhiteSpace(value.GetString()))
+        {
+            return null;
+        }
+
+        var parts = value.GetString()!.Split(':');
+        var minutes = 0;
+
+        if (parts.Length > 2
+            || (parts.Length == 2 && !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out minutes))
+            || !double.TryParse(parts[^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
+        {
+            return null;
+        }
+
+        return Math.Round(minutes * 60 + seconds, 3);
     }
 
     private static List<RaceResult> ParseRaceResults(JsonElement json, string resultsProperty)

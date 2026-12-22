@@ -2,6 +2,7 @@
 using SlipStream.Feeds.Core.Common;
 using SlipStream.Feeds.Core.Contracts;
 using SlipStream.Feeds.Core.ImportCalendar;
+using SlipStream.Feeds.Core.ImportRaceReport;
 using SlipStream.Feeds.Core.ImportRaceResults;
 using SlipStream.Feeds.Core.ImportStandings;
 
@@ -29,6 +30,7 @@ public class ImportStandingsWorker : BackgroundService
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
             var raceRepository = scope.ServiceProvider.GetRequiredService<IRaceRepository>();
             var raceResultRepository = scope.ServiceProvider.GetRequiredService<IRaceResultRepository>();
+            var raceReportRepository = scope.ServiceProvider.GetRequiredService<IRaceReportRepository>();
             var year = DateTime.UtcNow.Year;
 
             try
@@ -81,6 +83,30 @@ public class ImportStandingsWorker : BackgroundService
                 catch (Exception exception)
                 {
                     _logger.LogError(exception, "Failed to import results {Season}/{Round}", year, race.Round);
+                }
+
+                await Task.Delay(_requestDelay, stoppingToken);
+            }
+
+            var reported = await raceReportRepository.GetRaceIdsWithReports(year, stoppingToken);
+            foreach (var race in completed)
+            {
+                if (reported.Contains(race.Id))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await mediator.Send(new ImportRaceReportCommand()
+                    {
+                        Season = year,
+                        Round = race.Round
+                    }, stoppingToken);
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogError(exception, "Failed to import report {Season}/{Round}", year, race.Round);
                 }
 
                 await Task.Delay(_requestDelay, stoppingToken);

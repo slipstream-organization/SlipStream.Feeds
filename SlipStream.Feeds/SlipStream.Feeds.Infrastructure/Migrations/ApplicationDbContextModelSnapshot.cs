@@ -234,6 +234,26 @@ namespace SlipStream.Feeds.Infrastructure.Migrations
                     b.ToTable("races", (string)null);
                 });
 
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.RaceReport", b =>
+                {
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Laps")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("RaceId");
+
+                    b.ToTable("race_reports", (string)null);
+                });
+
             modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.RaceResult", b =>
                 {
                     b.Property<Guid>("Id")
@@ -404,6 +424,15 @@ namespace SlipStream.Feeds.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SlipStream.Feeds.Domain.Entities.RaceReport", b =>
+                {
+                    b.HasOne("SlipStream.Feeds.Domain.Entities.Race", null)
+                        .WithOne()
+                        .HasForeignKey("SlipStream.Feeds.Domain.Entities.RaceReport", "RaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

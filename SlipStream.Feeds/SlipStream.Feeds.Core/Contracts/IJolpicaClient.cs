@@ -16,4 +16,5 @@ public interface IJolpicaClient
     Task<List<RaceResult>> GetRaceResults(int season, int round, CancellationToken cancellationToken);
     Task<List<RaceResult>> GetSprintResults(int season, int round, CancellationToken cancellationToken);
     Task<List<QualifyingResult>> GetQualifyingResults(int season, int round, CancellationToken cancellationToken);
+    Task<LapsPageDto> GetLaps(int season, int round, int offset, CancellationToken cancellationToken);
 }

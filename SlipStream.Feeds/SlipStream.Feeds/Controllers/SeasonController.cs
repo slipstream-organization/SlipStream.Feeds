@@ -4,6 +4,7 @@ using SlipStream.Feeds.Core.DTOs;
 using SlipStream.Feeds.Core.GetCurrentSeason;
 using SlipStream.Feeds.Core.GetLastEvent;
 using SlipStream.Feeds.Core.GetNextEvent;
+using SlipStream.Feeds.Core.GetRaceReport;
 using SlipStream.Feeds.Core.GetRaceResults;
 using SlipStream.Feeds.Core.GetSeasonEvent;
 using SlipStream.Feeds.Core.GetSeasonEvents;
@@ -44,6 +45,15 @@ public class SeasonController : ControllerBase
     public async Task<ActionResult<RaceResultsResponse>> GetEventResults(int year, int round, CancellationToken cancellationToken)
     {
         var response = await _mediator.Send(new GetRaceResultsQuery { Year = year, Round = round }, cancellationToken);
+        return Ok(response);
+    }
+
+    [HttpGet("seasons/{year}/events/{round}/report")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<RaceReportResponse>> GetEventReport(int year, int round, CancellationToken cancellationToken)
+    {
+        var response = await _mediator.Send(new GetRaceReportQuery { Year = year, Round = round }, cancellationToken);
         return Ok(response);
     }
 

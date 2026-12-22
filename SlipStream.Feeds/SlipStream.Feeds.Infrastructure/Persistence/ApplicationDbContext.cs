@@ -14,6 +14,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<RaceResult> RaceResults { get; set; }
     public DbSet<QualifyingResult> QualifyingResults { get; set; }
     public DbSet<Season> Seasons { get; set; }
+    public DbSet<RaceReport> RaceReports { get; set; }
     
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
